@@ -16,8 +16,20 @@ import random
 from ui_elements.theme import COLOR_SAVE, COLOR_SKIP, COLOR_SCRAM, COLOR_SQUISH, COLOR_INSPECT
 import os
 from data_uploader import DataUploader
+import pygame
 
+# Tell pydub where to find ffmpeg and ffprobe
+pygame.mixer.init()
 
+squish_sound_path = os.path.join("sgai_sounds", "squish.mp3")
+save_sound_path = os.path.join("sgai_sounds", "save.mp3")
+skip_sound_path = os.path.join("sgai_sounds", "skip.mp3")
+inspect_sound_path = os.path.join("sgai_sounds", "inspect.mp3")
+scram_sound_path = os.path.join("sgai_sounds", "scram.mp3")
+
+def play_sound(sound_path):
+    pygame.mixer.music.load(sound_path)
+    pygame.mixer.music.play()
 
 class IntroScreen:
     def __init__(self, on_start_callback, root):
@@ -95,6 +107,7 @@ class IntroScreen:
         
         # Show loading text
         self.show_loading()
+        play_sound(save_sound_path)
         
         # Don't destroy the intro screen here - let the callback handle it
         self.on_start_callback()
@@ -303,6 +316,7 @@ class UI(object):
             (get_scram_text(), lambda: [
                                     # print(f"[DEBUG] Scram penalty applied: {get_scram_time()} minutes"),
                                     scorekeeper.scram(self.image_left, self.image_right, time_cost=get_scram_time(), route_position=self.movement_count),
+                                    play_sound(scram_sound_path),
                                     self.move_ambulance_by_cell() if not self.route_complete else None,
                                     self.update_ui(scorekeeper),
                                     self.get_next(
@@ -314,6 +328,7 @@ class UI(object):
             ("Save (30 mins)", lambda: self.show_action_popup("Save"),COLOR_SAVE),
             ("Skip (15 mins)", lambda: [
                                   scorekeeper.skip_both(self.image_left, self.image_right, route_position=self.movement_count),
+                                  play_sound(skip_sound_path),
                                   self.move_ambulance_by_cell() if not self.route_complete else None,
                                   self.update_ui(scorekeeper),
                                   self.get_next(
@@ -354,9 +369,9 @@ class UI(object):
         # Add extra button menu with three buttons
         # Save references to left/right button actions for map movement
         self.left_action_callbacks = [
-            lambda: [self.print_scenario_side_attributes('left'), self.scorekeeper.inspect(self.image_left, cost=get_inspect_cost_left_right(), route_position=self.movement_count, side='left'), self.update_ui(self.scorekeeper), self.check_game_end(data_fp, data_parser, self.scorekeeper)],  # Inspect Left
-            lambda: [self.scorekeeper.squish(self.image_left, route_position=self.movement_count, side='left', image_left=self.image_left, image_right=self.image_right), self.move_map_left() if not self.route_complete else None, self.update_ui(self.scorekeeper), self.get_next(data_fp, data_parser, self.scorekeeper) if not getattr(self, 'route_complete', False) else None],  # Squish Left
-            lambda: [self.scorekeeper.save(self.image_left, route_position=self.movement_count, side='left', image_left=self.image_left, image_right=self.image_right), self.move_map_left() if not self.route_complete else None, self.update_ui(self.scorekeeper), self.get_next(data_fp, data_parser, self.scorekeeper) if not getattr(self, 'route_complete', False) else None]  # Save Left
+            lambda: [self.print_scenario_side_attributes('left'), self.scorekeeper.inspect(self.image_left, cost=get_inspect_cost_left_right(), route_position=self.movement_count, side='left'), self.update_ui(self.scorekeeper), self.check_game_end(data_fp, data_parser, self.scorekeeper), play_sound(inspect_sound_path)],  # Inspect Left
+            lambda: [play_sound(squish_sound_path), self.scorekeeper.squish(self.image_left, route_position=self.movement_count, side='left', image_left=self.image_left, image_right=self.image_right), self.move_map_left() if not self.route_complete else None, self.update_ui(self.scorekeeper), self.get_next(data_fp, data_parser, self.scorekeeper) if not getattr(self, 'route_complete', False) else None],  # Squish Left
+            lambda: [play_sound(save_sound_path), self.scorekeeper.save(self.image_left, route_position=self.movement_count, side='left', image_left=self.image_left, image_right=self.image_right), self.move_map_left() if not self.route_complete else None, self.update_ui(self.scorekeeper), self.get_next(data_fp, data_parser, self.scorekeeper) if not getattr(self, 'route_complete', False) else None]  # Save Left
         ]
         try:
             print("Creating left/right button menus")
@@ -366,9 +381,9 @@ class UI(object):
                 ("Save Left", self.left_action_callbacks[2])
             ])
             self.right_action_callbacks = [
-                lambda: [self.print_scenario_side_attributes('right'), self.scorekeeper.inspect(self.image_right, cost=get_inspect_cost_left_right(), route_position=self.movement_count, side='right'), self.update_ui(self.scorekeeper), self.check_game_end(data_fp, data_parser, self.scorekeeper)],  # Inspect Right
-                lambda: [self.scorekeeper.squish(self.image_right, route_position=self.movement_count, side='right', image_left=self.image_left, image_right=self.image_right), self.move_map_right() if not self.route_complete else None, self.update_ui(self.scorekeeper), self.get_next(data_fp, data_parser, self.scorekeeper) if not getattr(self, 'route_complete', False) else None],  # Squish Right
-                lambda: [self.scorekeeper.save(self.image_right, route_position=self.movement_count, side='right', image_left=self.image_left, image_right=self.image_right), self.move_map_right() if not self.route_complete else None, self.update_ui(self.scorekeeper), self.get_next(data_fp, data_parser, self.scorekeeper) if not getattr(self, 'route_complete', False) else None]  # Save Right
+                lambda: [self.print_scenario_side_attributes('right'), self.scorekeeper.inspect(self.image_right, cost=get_inspect_cost_left_right(), route_position=self.movement_count, side='right'), self.update_ui(self.scorekeeper), self.check_game_end(data_fp, data_parser, self.scorekeeper), play_sound(inspect_sound_path)],  # Inspect Right
+                lambda: [play_sound(squish_sound_path), self.scorekeeper.squish(self.image_right, route_position=self.movement_count, side='right', image_left=self.image_left, image_right=self.image_right), self.move_map_right() if not self.route_complete else None, self.update_ui(self.scorekeeper), self.get_next(data_fp, data_parser, self.scorekeeper) if not getattr(self, 'route_complete', False) else None],  # Squish Right
+                lambda: [play_sound(save_sound_path), self.scorekeeper.save(self.image_right, route_position=self.movement_count, side='right', image_left=self.image_left, image_right=self.image_right), self.move_map_right() if not self.route_complete else None, self.update_ui(self.scorekeeper), self.get_next(data_fp, data_parser, self.scorekeeper) if not getattr(self, 'route_complete', False) else None]  # Save Right
             ]
             self.right_button_menu = RightButtonMenu(self.root, [
                 ("Inspect Right", self.right_action_callbacks[0]),
